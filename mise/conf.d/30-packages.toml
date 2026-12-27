@@ -1,5 +1,6 @@
 [bootstrap.packages]
 "apt:fish" = { version = "latest", os = ["linux"] }
+"apt:ufw" = { version = "latest", os = ["linux"] }
 "apt:fail2ban" = { version = "latest", os = ["linux"] }
 "apt:unattended-upgrades" = { version = "latest", os = ["linux"] }
 "apt:curl" = { version = "latest", os = ["linux"] }
@@ -16,5 +17,5 @@
 "apt:docker-buildx-plugin" = { version = "latest", os = ["linux"] }
 "apt:docker-compose-plugin" = { version = "latest", os = ["linux"] }
 
-"brew-cask:font-jetbrains-mono-nerd-font" = "latest"
+"brew-cask:font-jetbrains-mono-nerd-font" = { version = "latest", os = ["macos"] }
 "brew:httpie" = "latest"

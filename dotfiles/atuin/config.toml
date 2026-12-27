@@ -60,3 +60,4 @@ height = "60%"
 
 [ai]
 enabled = true
+model = "fast"

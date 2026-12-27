@@ -33,7 +33,7 @@ alias du='dust'
 alias fc='fish_clipboard_copy'
 
 alias env-compose-parse='compose-env'
-alias env-parse-coolify=
+alias env-parse-coolify='coolify-env'
 
 alias falias='$EDITOR ~/.config/fish/conf.d/aliases.fish'
 alias fishconf='$EDITOR ~/.config/fish/config.fish'
@@ -44,3 +44,9 @@ alias pvenv='source .venv/bin/activate.fish'
 alias glea='git push --force-with-lease origin (git branch --show-current)'
 
 alias updates='topgrade --yes --no-ask-retry'
+alias cc="claude --dangerously-skip-permissions"
+
+alias grep='rg'
+alias find='fd'
+alias sed='sd'
+alias jq='jq'

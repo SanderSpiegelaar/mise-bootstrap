@@ -11,4 +11,4 @@ fisher install \
     jorgebucaran/autopair.fish \
     nickeb96/puffer-fish \
     gazorby/fish-abbreviation-tips \
-    fisher install icezyclon/zoxide.fish
+    catppuccin/fish

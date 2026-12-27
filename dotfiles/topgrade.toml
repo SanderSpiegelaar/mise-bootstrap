@@ -10,9 +10,8 @@ allow_root = true
 pre_sudo = true
 sudo_command = "sudo"
 assume_yes = true
-no_retry = true
 cleanup = true
-
+disable = ["system", "containers", "microsoft_office", "microsoft_store"]
 
 [brew]
 autoremove = true

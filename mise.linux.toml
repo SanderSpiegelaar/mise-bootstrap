@@ -1,3 +1,4 @@
+# Linux servers only: mise bootstrap -E linux
 
 [bootstrap.groups.sander]
 
@@ -10,106 +11,102 @@ home = "/home/sander"
 shell = "/usr/bin/fish"
 create_home = true
 
+[bootstrap.ssh.authorized_keys.sander]
+keys = [
+  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINNjFhghHAGi7Y6BJu9RxQWHNUChrVD81EfnHxAfZRqX hetzner",
+]
+
 [bootstrap.files."/etc/sudoers.d/sander"]
 source = "./files/sudoers/sander"
 owner = "root"
 group = "root"
 mode = "0440"
 
-# Sudo
-[bootstrap.files."/etc/sudoers.d/sander"]
-source = "../../files/sudoers/sander"
-owner = "root"
-group = "root"
-mode = "0440"
+## Packages
+[bootstrap.apt.sources]
+fish = { ppa = "fish-shell/release-4" }
 
-## Docker
-[bootstrap.directories."/etc/apt/keyrings"]
-owner = "root"
-group = "root"
-mode = "0755"
-phase = "pre-packages"
-
-[bootstrap.files."/etc/apt/keyrings/docker.asc"]
-source = "../../files/docker/docker.asc"
-owner = "root"
-group = "root"
-mode = "0644"
-phase = "pre-packages"
-
-[bootstrap.files."/etc/apt/sources.list.d/docker.sources"]
-source = "../../files/docker/docker.sources"
-owner = "root"
-group = "root"
-mode = "0644"
-phase = "pre-packages"
-
-[bootstrap.files."/etc/docker/daemon.json"]
-content = '{ "log-driver": "local" }'
-notify = ["docker"]
-
-## Fail2Ban
-[bootstrap.files."/etc/fail2ban/jail.local"]
-source = "../../files/fail2ban/jail.local"
-owner = "root"
-group = "root"
-mode = "0644"
-notify = ["fail2ban"]
-
-## SSH
-[bootstrap.files."/etc/ssh/sshd_config.d/99-hardening.conf"]
-source = "../../files/ssh/99-hardening.conf"
-owner = "root"
-group = "root"
-mode = "0644"
-
-[bootstrap.files."/etc/sysctl.d/99-custom.conf"]
-source = "../../files/sysctl/99-custom.conf"
-owner = "root"
-group = "root"
-mode = "0644"
+# The suite defaults to the host's own Ubuntu release.
+[bootstrap.apt.sources.docker]
+uris = "https://download.docker.com/linux/ubuntu"
+components = "stable"
+key = "https://download.docker.com/linux/ubuntu/gpg"
+fingerprint = "9DC8 5822 9FC7 DD38 854A E2D8 8D81 803C 0EBF CD88"
 
 [bootstrap.files."/etc/needrestart/conf.d/99-restart.conf"]
 content = "$nrconf{restart} = 'a';\n"
 owner = "root"
 group = "root"
 mode = "0644"
-phase = "pre-packages"
 
-[bootstrap.directories."/home/sander/.ssh"]
-owner = "sander"
-group = "sander"
-mode = "0700"
+# The hosting provider's login banner.
+[bootstrap.files."/etc/motd"]
+state = "absent"
 
-[bootstrap.files."/home/sander/.ssh/authorized_keys"]
-content = """
-ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINNjFhghHAGi7Y6BJu9RxQWHNUChrVD81EfnHxAfZRqX hetzner
-"""
-owner = "sander"
-group = "sander"
-mode = "0600"
+## Docker
+[bootstrap.files."/etc/docker/daemon.json"]
+content = '{ "log-driver": "local" }'
+notify = ["docker"]
 
+[bootstrap.services.docker]
+state = "running"
+enabled = true
+on_change = "restart"
+
+## Security
+[bootstrap.files."/etc/fail2ban/jail.local"]
+source = "./files/fail2ban/jail.local"
+owner = "root"
+group = "root"
+mode = "0644"
+notify = ["fail2ban"]
+
+[bootstrap.services.fail2ban]
+state = "running"
+enabled = true
+
+[bootstrap.services.unattended-upgrades]
+state = "running"
+enabled = true
+
+# sshd keeps the first value it reads, so this must sort before 50-cloud-init.conf,
+# which turns password login on. Ubuntu's ssh.socket only picks up a new port after
+# a daemon-reload and a socket restart; open sessions survive that.
+[bootstrap.files."/etc/ssh/sshd_config.d/010-hardening.conf"]
+source = "./files/ssh/010-hardening.conf"
+owner = "root"
+group = "root"
+mode = "0644"
+on_change = "sudo /usr/sbin/sshd -t && sudo systemctl daemon-reload && if systemctl is-active -q ssh.socket; then sudo systemctl restart ssh.socket; else sudo systemctl reload ssh; fi"
+
+[bootstrap.files."/etc/ssh/sshd_config.d/99-hardening.conf"]
+state = "absent"
+
+[bootstrap.files."/etc/sysctl.d/99-custom.conf"]
+source = "./files/sysctl/99-custom.conf"
+owner = "root"
+group = "root"
+mode = "0644"
+on_change = "sudo sysctl --system"
+
+# Stops cloud-init from restoring the provider's hostname on every boot.
+[bootstrap.files."/etc/cloud/cloud.cfg.d/99-preserve-hostname.cfg"]
+content = "preserve_hostname: true\n"
+owner = "root"
+group = "root"
+mode = "0644"
+
+# Ports published by Docker bypass this. Bind containers to 127.0.0.1 to keep them private.
+[bootstrap.linux.firewall]
+backend = "ufw"
+default_incoming = "deny"
+default_outgoing = "allow"
+
+[[bootstrap.linux.firewall.rules]]
+name = "ssh"
+port = 2222
+protocol = "tcp"
+
+# Makes the tools available everywhere, not only inside this repository.
 [dotfiles]
-"~/.config/starship.toml" = "./dotfiles/starship.toml"
-"~/.config/topgrade.toml" = "./dotfiles/topgrade.toml"
-
-"~/.config/eza" = "./dotfiles/eza"
-"~/.config/superfile" = "./dotfiles/superfile"
-"~/.config/nvim" = "./dotfiles/nvim"
-"~/.config/fish" = "./dotfiles/fish"
-"~/.config/atuin" = "./dotfiles/atuin"
-"~/.config/bat" = "./dotfiles/bat"
-
-
-[tasks.bootstrap]
-description = "Finish user and system setup"
-dir = "{{ config_root }}"
-run = [
-  "fish scripts/install-fisher.fish",
-  "fish scripts/generate-completions.fish",
-  "git config --global user.name 'Sander'",
-  "git config --global user.email 'sanderspiegelaar@gmail.com'",
-  "tldr --update",
-  "sudo sysctl --system",
-  "sudo /usr/sbin/sshd -t && sudo systemctl reload ssh",
-]
+"~/.config/mise/conf.d/10-tools.toml" = "./mise/conf.d/10-tools.toml"
